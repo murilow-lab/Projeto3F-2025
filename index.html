@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Organize+ — Tempo, Despesas, Jogos e Clima</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a33;
+      --muted: #8ba3d0;
+      --text: #e9efff;
+      --accent: #7c9cff;
+      --accent-2: #77e0c8;
+      --danger: #ff7c9c;
+      --warning: #ffd27c;
+      --ok: #78e08f;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, 'Helvetica Neue', Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 20% -10%, #16224a, var(--bg));
+      color: var(--text);
+    }
+
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(11,16,32,.8);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid #26325e;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand .logo {
+      width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; box-shadow: var(--shadow);
+      font-weight: 800; color: #0a0f20;
+    }
+
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+    .tab-btn {
+      background: #0f1630; border: 1px solid #26325e; color: var(--muted);
+      padding: 12px 14px; border-radius: 12px; cursor: pointer; transition: .2s;
+    }
+    .tab-btn.active, .tab-btn:hover { color: var(--text); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+    main { max-width: 1100px; margin: 18px auto 60px; padding: 0 16px; }
+    .grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; }
+    .card {
+      background: linear-gradient(180deg, #0f1834, #0c142c); border: 1px solid #26325e; border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 18px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 20px; }
+
+    .muted { color: var(--muted); font-size: 14px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    input, select, button, textarea {
+      background: #0a1230; color: var(--text); border: 1px solid #26325e;
+      border-radius: 12px; padding: 10px 12px; outline: none; transition: .2s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(124,156,255,.2); }
+    button { cursor: pointer; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), #4d6eff); border: none; font-weight: 700; }
+    .btn-ghost { background: transparent; }
+    .btn-danger { background: linear-gradient(135deg, #ff7399, #ff517d); border: none; }
+    .tag { padding: 3px 10px; border-radius: 999px; font-size: 12px; border: 1px solid #27407a; color: #bcd0ff; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px dashed #2b3a6c; }
+    th { color: #bcd0ff; font-weight: 600; }
+
+    .kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .kpi .tile { background: #0b1536; border: 1px solid #26325e; padding: 14px; border-radius: 14px; }
+    .kpi .big { font-size: 22px; font-weight: 800; }
+
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    canvas { width: 100%; height: 220px; background: #0a1331; border-radius: 12px; border: 1px solid #26325e; }
+
+    .footer { text-align: center; color: var(--muted); margin: 30px 0 60px; }
+
+    /* Responsive */
+    @media (max-width: 900px){ .grid, .two, .kpi { grid-template-columns: 1fr; } .tabs{grid-template-columns: repeat(2,1fr);} }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">
+        <div class="logo">O+</div>
+        <div>
+          <div style="font-weight:800; font-size:18px">Organize+</div>
+          <div class="muted">Gerencie seu dia • cuide das finanças • jogue • veja o clima</div>
+        </div>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="tempo">⏱️ Tempo</button>
+        <button class="tab-btn" data-tab="despesas">💸 Despesas</button>
+        <button class="tab-btn" data-tab="jogos">🎮 Jogos</button>
+        <button class="tab-btn" data-tab="clima">☀️ Clima</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Tempo -->
+    <section class="tab card" id="tempo" aria-labelledby="Tempo">
+      <h2>⏱️ Gerenciamento de Tempo</h2>
+      <div class="grid">
+        <div class="card">
+          <h3 style="margin-top:0">✅ Tarefas</h3>
+          <div class="row" style="margin-bottom:10px">
+            <input id="todo-text" placeholder="O que precisa fazer?" />
+            <select id="todo-prio">
+              <option value="baixa">Baixa</option>
+              <option value="média" selected>Média</option>
+              <option value="alta">Alta</option>
+            </select>
+            <input id="todo-date" type="date" />
+            <button class="btn-primary" id="add-todo">Adicionar</button>
+          </div>
+          <table>
+            <thead><tr><th>Tarefa</th><th>Prazo</th><th>Prioridade</th><th>Status</th><th></th></tr></thead>
+            <tbody id="todo-list"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0">🍅 Pomodoro</h3>
+          <div class="row" style="margin-bottom:10px">
+            <label class="muted">Foco (min)</label>
+            <input id="pomo-work" type="number" min="1" value="25" style="width:90px">
+            <label class="muted">Pausa (min)</label>
+            <input id="pomo-break" type="number" min="1" value="5" style="width:90px">
+            <button id="pomo-start" class="btn-primary">Iniciar</button>
+            <button id="pomo-stop" class="btn-ghost">Parar</button>
+            <span id="pomo-state" class="tag">pronto</span>
+          </div>
+          <div style="font-size:64px; font-weight:800; text-align:center" id="pomo-timer">25:00</div>
+          <div class="muted" style="text-align:center">Dica: ajuste os minutos e clique em iniciar.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Despesas -->
+    <section class="tab card" id="despesas" hidden>
+      <h2>💸 Controle de Despesas</h2>
+
+      <div class="kpi" style="margin-bottom:12px">
+        <div class="tile"><div class="muted">Saldo</div><div class="big" id="kpi-saldo">R$ 0,00</div></div>
+        <div class="tile"><div class="muted">Receitas</div><div class="big" id="kpi-rec">R$ 0,00</div></div>
+        <div class="tile"><div class="muted">Despesas</div><div class="big" id="kpi-desp">R$ 0,00</div></div>
+        <div class="tile"><div class="muted">Este mês</div><div class="big" id="kpi-mes">R$ 0,00</div></div>
+      </div>
+
+      <div class="two">
+        <div class="card">
+          <h3 style="margin-top:0">Adicionar Lançamento</h3>
+          <div class="row" style="margin-bottom:10px">
+            <select id="tipo">
+              <option value="receita">Receita</option>
+              <option value="despesa">Despesa</option>
+            </select>
+            <input id="descricao" placeholder="Descrição"/>
+            <input id="valor" type="number" step="0.01" placeholder="0,00" />
+            <input id="data" type="date" />
+            <select id="categoria">
+              <option>Geral</option>
+              <option>Alimentação</option>
+              <option>Transporte</option>
+              <option>Moradia</option>
+              <option>Lazer</option>
+              <option>Saúde</option>
+            </select>
+            <button id="add-lcto" class="btn-primary">Salvar</button>
+          </div>
+          <table>
+            <thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Categoria</th><th>Valor</th><th></th></tr></thead>
+            <tbody id="tabela"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">Resumo por Categoria (mês)</h3>
+          <canvas id="grafico"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Jogos -->
+    <section class="tab card" id="jogos" hidden>
+      <h2>🎮 Mini Jogo: Jogo da Velha</h2>
+      <div class="card" style="display:grid; place-items:center">
+        <div id="ttt" style="display:grid; grid-template-columns: repeat(3, 90px); gap: 10px; margin:20px 0"></div>
+        <div class="row">
+          <button class="btn-primary" id="ttt-restart">Reiniciar</button>
+          <span id="ttt-status" class="tag">Vez: X</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clima -->
+    <section class="tab card" id="clima" hidden>
+      <h2>☀️ Meteorologia</h2>
+      <div class="two">
+        <div class="card">
+          <h3 style="margin-top:0">Pesquisar Cidade</h3>
+          <div class="row" style="margin-bottom:10px">
+            <input id="cidade" placeholder="Ex: São Paulo" />
+            <button id="buscar-clima" class="btn-primary">Buscar</button>
+            <button id="usar-gps" class="btn-ghost">Usar minha localização</button>
+          </div>
+          <div id="clima-atual" class="muted">Informe uma cidade ou use o GPS para ver o clima.</div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">Previsão 3 dias</h3>
+          <div id="previsao" class="row" style="justify-content: space-between"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer">Feito com HTML, CSS e JS. Seus dados ficam no seu navegador (localStorage).</div>
+  </main>
+
+  <script>
+    // ---------- Utilidades ----------
+    const $$ = (sel, el=document) => el.querySelector(sel);
+    const $$$ = (sel, el=document) => Array.from(el.querySelectorAll(sel));
+    const money = (v) => v.toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+    const todayStr = () => new Date().toISOString().slice(0,10);
+
+    // ---------- Tabs ----------
+    $$$('.tab-btn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        $$$('.tab-btn').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        $$$('section.tab').forEach(s=> s.hidden = s.id !== tab);
+      });
+    });
+
+    // ---------- Tarefas ----------
+    const TODOS_KEY = 'organize.todos.v1';
+    let todos = JSON.parse(localStorage.getItem(TODOS_KEY) || '[]');
+
+    function renderTodos(){
+      const tbody = $$('#todo-list');
+      tbody.innerHTML = '';
+      todos.sort((a,b)=> (a.done-b.done) || (a.date||'').localeCompare(b.date||''));
+      for(const t of todos){
+        const tr = document.createElement('tr');
+        const due = t.date ? new Date(t.date) : null;
+        const late = due && !t.done && new Date().setHours(0,0,0,0) > due.setHours(0,0,0,0);
+        tr.innerHTML = `
+          <td>${t.text}</td>
+          <td>${t.date? new Date(t.date).toLocaleDateString('pt-BR'): '-'}</td>
+          <td><span class="tag" style="border-color:${t.prio==='alta'?'#ff7c9c':t.prio==='média'?'#ffd27c':'#27407a'}">${t.prio}</span></td>
+          <td>${t.done? '<span class="tag" style="border-color:#2e7d55">concluída</span>' : late? '<span class="tag" style="border-color:#7d2e3a">atrasada</span>':'<span class="tag">pendente</span>'}</td>
+          <td class="row">
+            <button class="btn-ghost" data-action="toggle">${t.done? '↩️':'✅'}</button>
+            <button class="btn-danger" data-action="del">🗑️</button>
+          </td>
+        `;
+        tr.dataset.id = t.id;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function saveTodos(){ localStorage.setItem(TODOS_KEY, JSON.stringify(todos)); }
+
+    $$('#add-todo').addEventListener('click', ()=>{
+      const text = $$('#todo-text').value.trim();
+      if(!text) return alert('Descreva a tarefa');
+      const prio = $$('#todo-prio').value;
+      const date = $$('#todo-date').value || '';
+      todos.push({ id: crypto.randomUUID(), text, prio, date, done:false });
+      saveTodos(); renderTodos();
+      $$('#todo-text').value=''; $$('#todo-date').value=''; $$('#todo-prio').value='média';
+    });
+
+    $$('#todo-list').addEventListener('click', (e)=>{
+      const btn = e.target.closest('button'); if(!btn) return;
+      const id = e.target.closest('tr').dataset.id;
+      const i = todos.findIndex(t=>t.id===id); if(i<0) return;
+      if(btn.dataset.action==='toggle'){ todos[i].done = !todos[i].done; }
+      if(btn.dataset.action==='del'){ if(confirm('Remover tarefa?')) todos.splice(i,1); }
+      saveTodos(); renderTodos();
+    });
+
+    // ---------- Pomodoro ----------
+    let pomoInt = null, pomoLeft = 0, isWork = true;
+
+    function setPomoDisplay(sec){
+      const m = String(Math.floor(sec/60)).padStart(2,'0');
+      const s = String(sec%60).padStart(2,'0');
+      $$('#pomo-timer').textContent = `${m}:${s}`;
+    }
+
+    function startPomo(){
+      const w = Math.max(1, parseInt($$('#pomo-work').value||'25'))*60;
+      const b = Math.max(1, parseInt($$('#pomo-break').value||'5'))*60;
+      if(!pomoLeft) pomoLeft = isWork? w : b;
+      $$('#pomo-state').textContent = isWork? 'foco' : 'pausa';
+      clearInterval(pomoInt);
+      pomoInt = setInterval(()=>{
+        pomoLeft--; setPomoDisplay(pomoLeft);
+        if(pomoLeft<=0){
+          isWork = !isWork; pomoLeft = 0; clearInterval(pomoInt);
+          new Audio('data:audio/mp3;base64,//uQZAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAACcQCA//////////////////////////////8=');
+          // Troca automática para o próximo ciclo
+          startPomo();
+        }
+      }, 1000);
+    }
+
+    $$('#pomo-start').addEventListener('click', ()=>{ pomoLeft = 0; isWork = true; setPomoDisplay(parseInt($$('#pomo-work').value||'25')*60); startPomo(); });
+    $$('#pomo-stop').addEventListener('click', ()=>{ clearInterval(pomoInt); pomoLeft=0; isWork=true; $$('#pomo-state').textContent='pronto'; setPomoDisplay(parseInt($$('#pomo-work').value||'25')*60); });
+
+    setPomoDisplay(parseInt($$('#pomo-work').value)*60);
+
+    // ---------- Despesas ----------
+    const LCTOS_KEY = 'organize.lctos.v1';
+    let lctos = JSON.parse(localStorage.getItem(LCTOS_KEY) || '[]');
+
+    function salvarLctos(){ localStorage.setItem(LCTOS_KEY, JSON.stringify(lctos)); }
+
+    function renderTabela(){
+      const tb = $$('#tabela'); tb.innerHTML='';
+      lctos.sort((a,b)=> b.date.localeCompare(a.date));
+      for(const l of lctos){
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${new Date(l.date).toLocaleDateString('pt-BR')}</td>
+          <td>${l.type==='receita'? 'Receita':'Despesa'}</td>
+          <td>${l.desc}</td>
+          <td>${l.cat}</td>
+          <td>${money(l.value)}</td>
+          <td><button class="btn-danger" data-id="${l.id}">🗑️</button></td>
+        `;
+        tb.appendChild(tr);
+      }
+    }
+
+    function kpis(){
+      const rec = lctos.filter(l=>l.type==='receita').reduce((s,l)=>s+l.value,0);
+      const desp = lctos.filter(l=>l.type==='despesa').reduce((s,l)=>s+l.value,0);
+      const saldo = rec - desp;
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+      const mes = lctos.filter(l=> l.date.startsWith(ym)).reduce((s,l)=> s + (l.type==='despesa'?-l.value:l.value), 0);
+      $$('#kpi-saldo').textContent = money(saldo);
+      $$('#kpi-rec').textContent = money(rec);
+      $$('#kpi-desp').textContent = money(desp);
+      $$('#kpi-mes').textContent = money(mes);
+    }
+
+    function desenharGrafico(){
+      const c = $$('#grafico'); if(!c) return; const ctx = c.getContext('2d');
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+      const porCat = {};
+      for(const l of lctos.filter(l=> l.date.startsWith(ym) && l.type==='despesa')){
+        porCat[l.cat] = (porCat[l.cat]||0) + l.value;
+      }
+      const labels = Object.keys(porCat);
+      const values = Object.values(porCat);
+
+      // clear
+      ctx.clearRect(0,0,c.width,c.height);
+      const W=c.width, H=c.height, pad=30;
+      const max = Math.max(1, ...values);
+      const barW = (W - pad*2) / Math.max(1, labels.length);
+      ctx.font = '12px system-ui';
+      ctx.fillStyle = '#bcd0ff';
+      ctx.strokeStyle = '#2b3a6c';
+      ctx.lineWidth = 1;
+      // axis
+      ctx.beginPath();
+      ctx.moveTo(pad, pad/2);
+      ctx.lineTo(pad, H-pad);
+      ctx.lineTo(W-pad/2, H-pad);
+      ctx.stroke();
+      // bars
+      labels.forEach((lb, i)=>{
+        const v = values[i];
+        const h = (H - pad*2) * (v / max);
+        const x = pad + i*barW + barW*0.15;
+        const y = H - pad - h;
+        // bar
+        const grad = ctx.createLinearGradient(0, y, 0, y+h);
+        grad.addColorStop(0, '#7c9cff');
+        grad.addColorStop(1, '#4d6eff');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, y, barW*0.7, h);
+        // label
+        ctx.fillStyle = '#bcd0ff';
+        ctx.fillText(lb, x, H - pad + 14);
+        ctx.fillText(money(v), x, y - 4);
+      });
+    }
+
+    $$('#add-lcto').addEventListener('click', ()=>{
+      const type = $$('#tipo').value;
+      const desc = $$('#descricao').value.trim();
+      const value = parseFloat($$('#valor').value);
+      const date = $$('#data').value || todayStr();
+      const cat = $$('#categoria').value;
+      if(!desc || !value) return alert('Preencha descrição e valor.');
+      lctos.push({ id: crypto.randomUUID(), type, desc, value, date, cat });
+      salvarLctos(); renderTabela(); kpis(); desenharGrafico();
+      $$('#descricao').value=''; $$('#valor').value=''; $$('#data').value='';
+    });
+
+    $$('#tabela').addEventListener('click', (e)=>{
+      const id = e.target.closest('button')?.dataset?.id; if(!id) return;
+      if(confirm('Remover este lançamento?')){
+        lctos = lctos.filter(l=> l.id!==id);
+        salvarLctos(); renderTabela(); kpis(); desenharGrafico();
+      }
+    });
+
+    // ---------- Jogo da Velha ----------
+    const tttGrid = Array(9).fill(null);
+    let tttTurn = 'X';
+    const tttEl = $$('#ttt');
+
+    function renderTTT(){
+      tttEl.innerHTML='';
+      tttGrid.forEach((v,i)=>{
+        const b = document.createElement('button');
+        b.textContent = v||''; b.style.width='90px'; b.style.height='90px'; b.style.fontSize='36px';
+        b.style.background='#0f1630'; b.style.border='1px solid #26325e'; b.style.borderRadius='12px'; b.style.color='var(--text)';
+        b.addEventListener('click', ()=> move(i));
+        tttEl.appendChild(b);
+      });
+      $$('#ttt-status').textContent = `Vez: ${tttTurn}`;
+    }
+
+    function winner(g){
+      const WINS = [ [0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6] ];
+      for(const [a,b,c] of WINS){ if(g[a] && g[a]===g[b] && g[a]===g[c]) return g[a]; }
+      if(g.every(Boolean)) return 'Empate';
+      return null;
+    }
+
+    function move(i){
+      if(tttGrid[i] || winner(tttGrid)) return;
+      tttGrid[i] = tttTurn;
+      const w = winner(tttGrid);
+      if(w){ $$('#ttt-status').textContent = w==='Empate'? 'Empate!': `Venceu: ${w}`; renderTTT(); return; }
+      tttTurn = tttTurn==='X'?'O':'X';
+      renderTTT();
+    }
+
+    $$('#ttt-restart').addEventListener('click', ()=>{ tttGrid.fill(null); tttTurn='X'; renderTTT(); });
+
+    // ---------- Clima ----------
+    async function geoByCity(name){
+      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&language=pt&count=1`;
+      const r = await fetch(url); if(!r.ok) throw new Error('Falha na geocodificação');
+      const j = await r.json();
+      if(!j.results?.length) throw new Error('Cidade não encontrada');
+      const c = j.results[0];
+      return { lat: c.latitude, lon: c.longitude, nome: `${c.name}${c.admin1? ', '+c.admin1:''} — ${c.country_code}` };
+    }
+
+    async function fetchWeather(lat, lon){
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto`;
+      const r = await fetch(url); if(!r.ok) throw new Error('Falha ao obter clima');
+      return await r.json();
+    }
+
+    function iconFromWMO(code){
+      const map = {
+        0:'☀️', 1:'🌤️', 2:'⛅', 3:'☁️', 45:'🌫️', 48:'🌫️', 51:'🌦️', 53:'🌦️', 55:'🌧️', 61:'🌧️', 63:'🌧️', 65:'🌧️', 71:'🌨️', 73:'🌨️', 75:'❄️', 80:'🌧️', 81:'🌧️', 82:'⛈️', 95:'⛈️', 96:'⛈️', 99:'⛈️'
+      };
+      return map[code]||'ℹ️';
+    }
+
+    async function showWeatherByCity(name){
+      try{
+        $$('#clima-atual').textContent = 'Buscando...';
+        const g = await geoByCity(name);
+        const w = await fetchWeather(g.lat, g.lon);
+        const c = w.current;
+        $$('#clima-atual').innerHTML = `<div class="row" style="align-items:flex-end; gap:16px">
+          <div style="font-size:48px">${iconFromWMO(w.daily.weather_code[0])}</div>
+          <div>
+            <div style="font-weight:800; font-size:22px">${g.nome}</div>
+            <div class="muted">Agora: ${c.temperature_2m}°C, sensação ${c.apparent_temperature}°C, umidade ${c.relative_humidity_2m}% • vento ${c.wind_speed_10m} km/h</div>
+          </div>
+        </div>`;
+        const prev = $$('#previsao'); prev.innerHTML='';
+        for(let i=0;i<w.daily.time.length;i++){
+          const d = new Date(w.daily.time[i]);
+          const card = document.createElement('div');
+          card.className='tile';
+          card.style.minWidth='180px';
+          card.innerHTML = `
+            <div class="muted">${d.toLocaleDateString('pt-BR',{weekday:'short', day:'2-digit', month:'2-digit'})}</div>
+            <div style="font-size:28px">${iconFromWMO(w.daily.weather_code[i])}</div>
+            <div><strong>${w.daily.temperature_2m_max[i]}°C</strong> / <span class="muted">${w.daily.temperature_2m_min[i]}°C</span></div>
+          `;
+          prev.appendChild(card);
+        }
+      }catch(err){
+        console.error(err);
+        $$('#clima-atual').textContent = err.message || 'Erro ao buscar clima';
+        $$('#previsao').innerHTML='';
+      }
+    }
+
+    $$('#buscar-clima').addEventListener('click', ()=>{
+      const name = $$('#cidade').value.trim();
+      if(!name) return alert('Informe a cidade');
+      showWeatherByCity(name);
+    });
+
+    $$('#usar-gps').addEventListener('click', ()=>{
+      if(!navigator.geolocation) return alert('Geolocalização não suportada');
+      $$('#clima-atual').textContent = 'Obtendo localização...';
+      navigator.geolocation.getCurrentPosition(async pos=>{
+        try{
+          const { latitude:lat, longitude:lon } = pos.coords;
+          const w = await fetchWeather(lat, lon);
+          const c = w.current;
+          $$('#clima-atual').innerHTML = `<div class="row" style="align-items:flex-end; gap:16px">
+            <div style="font-size:48px">${iconFromWMO(w.daily.weather_code[0])}</div>
+            <div>
+              <div style="font-weight:800; font-size:22px">Minha localização</div>
+              <div class="muted">Agora: ${c.temperature_2m}°C, sensação ${c.apparent_temperature}°C, umidade ${c.relative_humidity_2m}% • vento ${c.wind_speed_10m} km/h</div>
+            </div>
+          </div>`;
+          const prev = $$('#previsao'); prev.innerHTML='';
+          for(let i=0;i<w.daily.time.length;i++){
+            const d = new Date(w.daily.time[i]);
+            const card = document.createElement('div');
+            card.className='tile';
+            card.style.minWidth='180px';
+            card.innerHTML = `
+              <div class="muted">${d.toLocaleDateString('pt-BR',{weekday:'short', day:'2-digit', month:'2-digit'})}</div>
+              <div style="font-size:28px">${iconFromWMO(w.daily.weather_code[i])}</div>
+              <div><strong>${w.daily.temperature_2m_max[i]}°C</strong> / <span class="muted">${w.daily.temperature_2m_min[i]}°C</span></div>
+            `;
+            prev.appendChild(card);
+          }
+        }catch(err){ $$('#clima-atual').textContent = 'Erro ao obter clima'; $$('#previsao').innerHTML=''; }
+      }, ()=>{ $$('#clima-atual').textContent = 'Permissão negada.'; }, { enableHighAccuracy:false, timeout:10000 });
+    });
+
+    // ---------- Inicialização ----------
+    (function init(){
+      // Tempo
+      $$('#todo-date').value = todayStr();
+      renderTodos();
+
+      // Despesas
+      renderTabela(); kpis(); desenharGrafico();
+
+      // Jogo
+      renderTTT();
+
+      // Ajustar canvas em alta densidade
+      function resizeCanvas(){
+        const c = $$('#grafico'); const dpr = window.devicePixelRatio||1; const rect = c.getBoundingClientRect();
+        c.width = Math.floor(rect.width * dpr);
+        c.height = Math.floor(220 * dpr);
+        desenharGrafico();
+      }
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+    })();
+  </script>
+</body>
+</html>
